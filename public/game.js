@@ -162,6 +162,7 @@ function resizeCanvas() {
 function setupTouchControls() {
     const touchArea = document.getElementById('touchArea');
     let isDragging = false;
+    let activeTouchId = null;
     
     function handleMove(clientX, clientY) {
         if (!gameActive) return;
@@ -187,23 +188,36 @@ function setupTouchControls() {
     }
     
     // Touch events
+    function getActiveTouch(e) {
+        return Array.from(e.changedTouches).find(touch => touch.identifier === activeTouchId);
+    }
+
     touchArea.addEventListener('touchstart', (e) => {
         e.preventDefault();
-        isDragging = true;
-        handleMove(e.touches[0].clientX, e.touches[0].clientY);
+        if (activeTouchId !== null) return;
+
+        const touch = Array.from(e.changedTouches).find(t => t.target === touchArea);
+        if (!touch) return;
+
+        activeTouchId = touch.identifier;
+        handleMove(touch.clientX, touch.clientY);
     });
     
     touchArea.addEventListener('touchmove', (e) => {
         e.preventDefault();
-        if (isDragging) {
-            handleMove(e.touches[0].clientX, e.touches[0].clientY);
+        const touch = getActiveTouch(e);
+        if (touch) {
+            handleMove(touch.clientX, touch.clientY);
         }
     });
     
-    touchArea.addEventListener('touchend', (e) => {
+    function endTouch(e) {
         e.preventDefault();
-        isDragging = false;
-    });
+        if (getActiveTouch(e)) activeTouchId = null;
+    }
+
+    touchArea.addEventListener('touchend', endTouch);
+    touchArea.addEventListener('touchcancel', endTouch);
     
     // Mouse events (for desktop testing)
     touchArea.addEventListener('mousedown', (e) => {
